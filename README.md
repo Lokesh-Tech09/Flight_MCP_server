@@ -1,5 +1,7 @@
 # Flight Booking MCP Server
 
+[![CI](https://github.com/Lokesh-Tech09/Flight_MCP_server/actions/workflows/ci.yml/badge.svg)](https://github.com/Lokesh-Tech09/Flight_MCP_server/actions/workflows/ci.yml)
+
 An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant run a whole flight booking: search, hold, seats, baggage, payment, changes, refunds and check-in.
 
 The airline ("AeroDesk") is fictional. It flies between 32 Indian cities. Airports are real; flights, prices and payments are simulated, so anyone can try it safely and for free.
@@ -31,6 +33,8 @@ Airline rules it enforces:
 You need Node.js 22.18 or newer. There is no build step.
 
 ```bash
+git clone https://github.com/Lokesh-Tech09/Flight_MCP_server.git
+cd Flight_MCP_server
 npm install
 npm start
 ```
@@ -50,7 +54,7 @@ Claude Desktop and other apps that start the server themselves (stdio):
 ```json
 {
   "mcpServers": {
-    "aerodesk": { "command": "node", "args": ["/full/path/to/flight-booking-mcp/src/node.ts", "stdio"] }
+    "aerodesk": { "command": "node", "args": ["/full/path/to/Flight_MCP_server/src/node.ts", "stdio"] }
   }
 }
 ```

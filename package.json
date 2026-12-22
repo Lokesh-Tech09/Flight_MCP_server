@@ -5,6 +5,8 @@
   "type": "module",
   "private": true,
   "license": "MIT",
+  "homepage": "https://flight-booking-mcp.flight-booking-mcp.workers.dev",
+  "repository": { "type": "git", "url": "git+https://github.com/Lokesh-Tech09/Flight_MCP_server.git" },
   "keywords": [
     "mcp",
     "model-context-protocol",
