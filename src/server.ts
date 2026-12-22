@@ -1,11 +1,11 @@
 /** The MCP surface: tools, resources and prompts, each a thin wrapper over the engine. */
 import { type CallToolResult, McpServer, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { AIRPORTS, CABINS, FARE_RULES, FARES, GLOSSARY, POLICIES, SERVICES } from "./data.ts";
+import { CABINS, FARE_RULES, FARES, GLOSSARY, POLICIES, SERVICES } from "./data.ts";
 import { BookingError, type Engine } from "./engine.ts";
 
 export const VERSION = "1.0.0";
-const INSTRUCTIONS = `Flight booking for a fictional airline (AeroDesk). Real airports, simulated flights, simulated payments: nothing here is a real ticket.
+const INSTRUCTIONS = `Flight booking for a fictional airline (AeroDesk). Real airports, simulated flights, simulated payments: nothing here is a real ticket. All flights are within India.
 
 Usual order: search_flights, create_booking (holds seats for ${POLICIES.hold_minutes} minutes), select_seats and add_services (optional), pay_booking, then check_in from ${POLICIES.checkin_opens_hours} hours before departure.
 
@@ -19,7 +19,7 @@ Rules for you:
 const pnr = z.string().trim().length(6).describe("6-character booking reference, for example K7QM2X");
 const last_name = z.string().trim().min(1).max(60).describe("Last name of any passenger on the booking");
 const flight_id = z.string().trim().max(30).describe("Flight id from search_flights, for example AD186-2027-01-15");
-const cabin = z.enum(CABINS);
+const cabin = z.enum(CABINS).describe("Flights within India have economy and, on larger aircraft, business");
 const fare = z.enum(FARES).describe("saver = cheapest, fees to change or cancel. flex = 30% more, free changes, more baggage, free standard seats");
 const name = z.string().trim().min(1).max(60).regex(/^[\p{L}\p{M}' .-]+$/u, "Letters, spaces, hyphens and apostrophes only");
 const country = z.string().trim().regex(/^[A-Za-z]{2}$/, "Two-letter country code, for example IN");
@@ -57,7 +57,7 @@ export function createServer(engine: Engine): McpServer {
     inputSchema: z.object({ query: z.string().trim().max(60).default("") }), annotations: READ,
   }, ({ query }) => reply(() => {
     const q = query.toLowerCase();
-    const airports = AIRPORTS.filter((x) => !q || x.code.toLowerCase() === q || x.country.toLowerCase() === q || (q.length > 2 && `${x.city} ${x.name}`.toLowerCase().includes(q)));
+    const airports = engine.airports.filter((x) => !q || x.code.toLowerCase() === q || x.country.toLowerCase() === q || (q.length > 2 && `${x.city} ${x.name}`.toLowerCase().includes(q)));
     return { count: airports.length, airports: airports.map(({ code, city, name, country, tz }) => ({ code, city, name, country, timezone: tz })) };
   }));
 
@@ -94,7 +94,7 @@ export function createServer(engine: Engine): McpServer {
 
   // ---------- book ----------
   server.registerTool("create_booking", {
-    title: "Hold a booking", description: `Create a booking for 1 to 9 passengers and hold the seats for ${POLICIES.hold_minutes} minutes. Takes no payment. Adult, child or infant is worked out from the date of birth. International flights need a passport (made-up values).`,
+    title: "Hold a booking", description: `Create a booking for 1 to 9 passengers and hold the seats for ${POLICIES.hold_minutes} minutes. Takes no payment. Adult, child or infant is worked out from the date of birth. Flights within India need no passport.`,
     inputSchema: z.object({
       flight_ids: z.array(flight_id).min(1).max(6).describe("All flights in travel order. Include both directions for a round trip"),
       cabin: cabin.default("economy"), fare: fare.default("saver"),
@@ -155,7 +155,7 @@ export function createServer(engine: Engine): McpServer {
   // ---------- resources ----------
   const json = (id: string, uri: string, title: string, description: string, data: unknown) =>
     server.registerResource(id, uri, { title, description, mimeType: "application/json" }, (u) => ({ contents: [{ uri: u.href, mimeType: "application/json", text: JSON.stringify(data, null, 2) }] }));
-  json("airports", "aerodesk://airports", "Airports", "Every airport served, with timezone and location", AIRPORTS);
+  json("airports", "aerodesk://airports", "Airports", "Every airport served, with timezone and location", engine.airports);
   json("fare-rules", "aerodesk://fare-rules", "Fare rules", "Baggage, change and cancellation rules for Saver and Flex", FARE_RULES);
   json("policies", "aerodesk://policies", "Policies", "Hold time, check-in window, connection times and other limits", POLICIES);
   json("glossary", "aerodesk://glossary", "Airline glossary", "Plain-language meanings of PNR, SSR, APIS and other terms", GLOSSARY);

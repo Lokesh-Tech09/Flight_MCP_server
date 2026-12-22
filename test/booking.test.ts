@@ -81,7 +81,12 @@ test("passenger rules: ages, infants, children, passports", () => {
   assert.throws(() => book(env, { passengers: [person("Asha"), infant("Ila"), infant("Isha")] }), code("TOO_MANY_INFANTS"));
   assert.throws(() => book(env, { passengers: [person("Asha"), person("asha ")] }), code("DUPLICATE_PASSENGER"));
   assert.throws(() => book(env, { passengers: [person("Asha", "2030-01-01")] }), code("INVALID_DATE_OF_BIRTH"));
+});
+
+test("abroad is off by default; when on, passports are checked", () => {
   const abroad = [nonstop("BLR", "SIN", "2027-03-20").id];
+  assert.throws(() => book(setup(), { flight_ids: abroad }), code("FLIGHT_NOT_FOUND"));
+  const env = setup({ abroad: true });
   assert.throws(() => book(env, { flight_ids: abroad }), code("PASSPORT_REQUIRED"));
   assert.throws(() => book(env, { flight_ids: abroad, passengers: [person("Asha", "1990-01-01", { passport: { ...passport, expiry_date: "2027-08-01" } })] }), code("PASSPORT_EXPIRES_TOO_SOON"));
   const ok = book(env, { flight_ids: abroad, passengers: [person("Asha", "1990-01-01", { passport: { ...passport, number: "SECRET9876" } })] });

@@ -2,7 +2,7 @@
 
 An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant run a whole flight booking: search, hold, seats, baggage, payment, changes, refunds and check-in.
 
-The airline ("AeroDesk") is fictional. Airports are real; flights, prices and payments are simulated, so anyone can try it safely and for free.
+The airline ("AeroDesk") is fictional. It flies between 32 Indian cities. Airports are real; flights, prices and payments are simulated, so anyone can try it safely and for free.
 
 ![Choosing a seat in the live demo, with the MCP requests shown beside it](docs/demo.jpg)
 
@@ -19,10 +19,10 @@ It also has 4 resources (airports, fare rules, policies, glossary) and 2 prompts
 
 Airline rules it enforces:
 
-- **Passengers:** adult, child and infant fares from date of birth, one lap infant per adult, no children travelling alone, passport valid for 6 months on international trips
+- **Passengers:** adult, child and infant fares from date of birth, one lap infant per adult, no children travelling alone
 - **Seats:** live seat maps for three aircraft, exit-row rules, automatic seating at check-in
 - **Fares:** Saver and Flex, with their own baggage, change fees and refunds, plus free cancellation in the first 24 hours
-- **Time:** 15-minute holds, minimum connection times, a 48-hour check-in window, and correct local times across timezones
+- **Time:** 15-minute holds, minimum connection times and a 48-hour check-in window
 
 ## Run it
 
@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- |
 | `src/server.ts` | MCP tools, resources and prompts |
 | `src/engine.ts` | Bookings, money, seats and every airline rule. Knows nothing about MCP |
-| `src/schedule.ts` | 376 daily flights between 21 airports, computed on demand |
+| `src/schedule.ts` | 734 daily flights between 32 Indian cities, computed on demand |
 | `src/worker.ts`, `src/node.ts` | The two hosts: Cloudflare and Node |
 
 ### Design decisions
@@ -100,6 +100,8 @@ npm run smoke -- stdio    # a whole trip through a real MCP client
 ```
 
 ## Limits
+
+Flights are within India only. International routes, passports and timezones are built and tested, but switched off (`abroad` in `src/engine.ts`).
 
 This is a portfolio project, not a booking system for real travel. A PNR and last name open a booking, as on airline websites, and there are no user accounts. A real version would need an airline or distribution API (NDC or a GDS), a payment provider, user sign-in and encrypted passenger data.
 

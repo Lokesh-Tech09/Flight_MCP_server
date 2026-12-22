@@ -3,10 +3,10 @@ import { itineraries, seatsOf } from "../src/schedule.ts";
 import { openStore } from "../src/sqlite.ts";
 
 export const START = Date.parse("2027-03-01T06:00:00Z");
-export function setup() {
+export function setup(options: { abroad?: boolean } = {}) {
   const clock = { now: START };
   const db = openStore(":memory:");
-  return { clock, db, engine: new Engine(db, () => clock.now) };
+  return { clock, db, engine: new Engine(db, () => clock.now, options) };
 }
 export const person = (first: string, dob = "1990-05-05", extra: Partial<PassengerInput> = {}): PassengerInput =>
   ({ title: "Ms", first_name: first, last_name: "Demo", date_of_birth: dob, gender: "F", nationality: "IN", ...extra });

@@ -55,7 +55,9 @@ function dailyFlights(o: string, d: string): number {
     if (METROS.includes(o) && METROS.includes(d)) return 4;
     if (HUBS.includes(o) || HUBS.includes(d)) return 2;
     if (o === "CCU" || d === "CCU") return 2;
-    return METROS.includes(o) || METROS.includes(d) ? 1 : 0;
+    if (METROS.includes(o) || METROS.includes(d)) return 1;
+    const dist = km(o, d); // regional hop between two smaller cities
+    return dist >= 200 && dist < 550 ? 1 : 0;
   }
   if (oi === di) return 0;
   const [home, abroad] = oi ? [o, d] : [d, o];

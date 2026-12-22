@@ -2,7 +2,7 @@
  * The booking engine: all airline rules live here, with no knowledge of MCP or of the host.
  * It needs only a synchronous SQL store, so it runs on node:sqlite and on Cloudflare Durable Objects.
  */
-import { AIRPORT, FARE_RULES, type Fare, type Cabin, POLICIES, SERVICE } from "./data.ts";
+import { AIRPORT, type Airport, AIRPORTS, FARE_RULES, type Fare, type Cabin, POLICIES, SERVICE } from "./data.ts";
 import {
   DAY, HOUR, MIN, type Flight, type PaxType, type Seat, getFlight, hash, isDate, itineraries,
   localTime, minConnection, price, seatPrice, seatsOf, simulatedSold,
@@ -87,16 +87,21 @@ export function describeFlight(f: Flight) {
 export class Engine {
   private db: Store;
   private now: () => number;
-  constructor(db: Store, now: () => number = Date.now) {
+  /** The airports on sale. Flights stay inside India unless abroad is switched on. */
+  readonly airports: Airport[];
+  constructor(db: Store, now: () => number = Date.now, options: { abroad?: boolean } = {}) {
     this.db = db; this.now = now;
+    this.airports = AIRPORTS.filter((a) => options.abroad || a.country === "IN");
     for (const q of SCHEMA) db.run(q);
   }
 
   // ---------- search ----------
 
   private flight(id: string): Flight {
-    return getFlight(id) ?? fail("FLIGHT_NOT_FOUND", `No flight with id "${id}".`, "Use a flight_id returned by search_flights, for example AD186-2027-01-15.");
+    const f = getFlight(id);
+    return f && this.serves(f.origin) && this.serves(f.destination) ? f : fail("FLIGHT_NOT_FOUND", `No flight with id "${id}".`, "Use a flight_id returned by search_flights, for example AD186-2027-01-15.");
   }
+  private serves = (code: string) => this.airports.some((a) => a.code === code);
   private onSale(f: Flight): string | null {
     const wait = f.departs - this.now();
     if (wait < POLICIES.sales_close_minutes * MIN) return wait < 0 ? "has already departed" : `closes for sale ${POLICIES.sales_close_minutes} minutes before departure`;
@@ -121,7 +126,7 @@ export class Engine {
   searchFlights(q: { origin: string; destination: string; date: string; cabin: Cabin; adults: number; children: number; infants: number; nonstop_only: boolean; sort_by: "price" | "duration" | "departure"; max_price_inr?: number; limit: number }) {
     this.sweep();
     const o = q.origin.toUpperCase(), d = q.destination.toUpperCase();
-    for (const c of [o, d]) if (!AIRPORT.has(c)) fail("UNKNOWN_AIRPORT", `Airport "${c}" is not served.`, "Call search_airports to find the right 3-letter code.");
+    for (const c of [o, d]) if (!this.serves(c)) fail("UNKNOWN_AIRPORT", `Airport "${c}" is not served.`, "Call search_airports to find the right 3-letter code.");
     if (o === d) fail("SAME_AIRPORT", "Origin and destination are the same.");
     if (!isDate(q.date)) fail("INVALID_DATE", `"${q.date}" is not a real date.`, "Use YYYY-MM-DD.");
     this.checkParty(q.adults, q.children, q.infants);
@@ -152,7 +157,7 @@ export class Engine {
     return {
       search: { origin: o, destination: d, date: q.date, cabin: q.cabin, passengers: { adults: q.adults, children: q.children, infants: q.infants } },
       count: results.length, results,
-      note: results.length ? "Prices are for the whole party, including taxes. Pass flight_ids to create_booking." : "No seats match. Try another date, another cabin, or allow connections.",
+      note: results.length ? "Prices are for the whole party, including taxes. Pass flight_ids to create_booking." : "No seats match. Try another date or economy (small aircraft have no other cabin), or allow connections.",
     };
   }
 
