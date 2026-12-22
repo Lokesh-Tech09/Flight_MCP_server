@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroDesk: a flight-booking MCP server</title>
+<meta name="description" content="Search, book, pay, change and check in to simulated flights through the Model Context Protocol. Try it live or connect your own AI assistant.">
+<meta property="og:title" content="AeroDesk: a flight-booking MCP server">
+<meta property="og:description" content="16 tools that let an AI assistant run a whole flight booking. Try it live.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--ink:#17181a;--soft:#5b5f66;--line:#d9dbdf;--bg:#f3f4f5;--card:#fff;--sign:#ffc72c;--go:#0b6b46;--bad:#b3261e;--wire:#17181a;--mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--sign)}
+.bar{display:flex;align-items:center;gap:10px;padding:16px 0;font-weight:700}
+.bar svg{width:26px;height:26px}
+.bar nav{margin-left:auto;display:flex;gap:20px;font-weight:500;font-size:15px}
+.bar a{color:inherit}
+h1{font-size:clamp(32px,5.4vw,58px);line-height:1.04;letter-spacing:-.025em;margin:34px 0 14px;max-width:15ch;text-wrap:balance}
+.lede{font-size:18px;max-width:56ch;margin:0;padding-bottom:44px}
+h2{font-size:26px;letter-spacing:-.015em;margin:0 0 6px}
+h3{font-size:18px;margin:0 0 12px}
+section{padding:40px 0 8px}
+.sub{color:var(--soft);margin:0 0 20px;max-width:64ch}
+.desk{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+input,select{font:inherit;color:var(--ink);padding:9px 10px;border:1px solid #aeb2b9;border-radius:6px;background:#fff;width:100%;min-height:42px}
+button{font:inherit;font-weight:600;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:9px 16px;min-height:42px;cursor:pointer}
+button:hover{background:#34363a}button:disabled{opacity:.5;cursor:wait}
+button.alt{background:#fff;color:var(--ink)}button.alt:hover{background:var(--bg)}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#stage{margin-top:22px;border-top:1px solid var(--line);padding-top:20px}
+.flight{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.flight:last-child{border:0}
+.times{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.meta{font-size:14px;color:var(--soft)}
+.price{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.map{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px;padding:12px}
+.row{display:flex;gap:5px;justify-content:center;align-items:center;margin-bottom:5px}
+.row span{width:28px;text-align:center;font-size:12px;color:var(--soft)}
+.seat{width:34px;height:34px;min-height:0;padding:0;font-size:12px;background:#fff;color:var(--ink);border-color:#8d929a}
+.seat.paid{background:#fff3cd}.seat:disabled{background:#d9dbdf;border-color:#d9dbdf;color:#7a7f87;opacity:1;cursor:not-allowed}
+.seat[aria-pressed=true]{background:var(--go);border-color:var(--go);color:#fff}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}
+.facts dt{color:var(--soft)}.facts dd{margin:0;font-weight:600}
+.error{color:var(--bad);font-weight:600;margin:12px 0 0}
+.pass{display:grid;grid-template-columns:1fr 130px;border:1px solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.pass>div{padding:16px}.pass .stub{border-left:2px dashed var(--ink);background:var(--sign);text-align:center}
+.route{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.stub b{display:block;font-size:34px;line-height:1.15}
+.wire{background:var(--wire);color:#e8e9eb;border-radius:10px;font:13px/1.5 var(--mono);position:sticky;top:14px;min-width:0}
+.wire h3{font:600 15px/1.4 "Helvetica Neue",Arial,sans-serif;margin:0;padding:14px 16px;border-bottom:1px solid #3a3c41}
+#log{height:520px;overflow:auto;padding:6px 16px 16px}
+#log details{border-bottom:1px solid #34363b;padding:9px 0}
+#log summary{cursor:pointer}#log .ok{color:#7ddba9}#log .no{color:#ffa198}#log .ms{color:#a5a9b0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;font:12px/1.5 var(--mono);color:#c9ccd1}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}.tabs button[aria-selected=true]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--sign)}
+.code{background:var(--wire);color:#e8e9eb;border-radius:8px;padding:14px;margin:0 0 12px;font-size:13.5px}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 28px}
+.tools h3{border-bottom:3px solid var(--sign);padding-bottom:6px}
+.tools ul{list-style:none;margin:0;padding:0}.tools li{margin-bottom:10px;font-size:15px}.tools code{display:block;font:600 14px var(--mono)}
+footer{margin-top:50px;border-top:1px solid var(--line);padding:22px 0 40px;color:var(--soft);font-size:14px}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.wire{position:static}#log{height:300px}}
+@media(max-width:520px){.flight{grid-template-columns:1fr auto}.flight button{grid-column:1/-1}.pass{grid-template-columns:1fr}.pass .stub{border-left:0;border-top:2px dashed var(--ink)}.seat{width:30px;height:32px}.row{gap:3px}.row span{width:18px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="bar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M29 14.200c0-1.300-1-2.200-2.400-2.200h-5.600L13.500 3h-3l3.700 9H8.400L6 9H3.600L5 14.200 3.600 19.500H6l2.400-3h5.800l-3.700 9h3l7.500-9h5.600c1.400 0 2.400-1 2.400-2.300z"/></svg>AeroDesk
+    <nav><a href="#connect">Connect</a><a href="#tools">Tools</a></nav></div>
+  <h1>An airline your AI assistant can book.</h1>
+  <p class="lede">A Model Context Protocol server that handles a flight booking from search to boarding pass: passengers, seats, baggage, payment, changes and refunds. The flights and payments are simulated.</p>
+</div></header>
+<main class="wrap">
+<section>
+  <h2>Try it</h2>
+  <p class="sub">This page is a small MCP client. Each step calls the same tools an AI assistant would, and the panel shows the real requests. Please use made-up passenger details.</p>
+  <div class="desk">
+    <div class="panel">
+      <form id="search"><div class="fields">
+        <label>From<select name="origin"></select></label><label>To<select name="destination"></select></label>
+        <label>Date<input type="date" name="date" required></label>
+        <label>Cabin<select name="cabin"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option></select></label>
+      </div><div class="actions"><button>Search flights</button></div></form>
+      <div id="stage" aria-live="polite"><p class="meta">Pick a route to start. Choose tomorrow's date to go all the way to a boarding pass.</p></div>
+    </div>
+    <aside class="wire" aria-label="MCP requests"><h3>MCP requests</h3><div id="log"></div></aside>
+  </div>
+</section>
+<section id="connect">
+  <h2>Connect your assistant</h2>
+  <p class="sub">No account or key needed. Then ask: “Find me the cheapest flight from Bengaluru to Delhi tomorrow and hold a window seat.”</p>
+  <div class="panel"><div class="tabs" role="tablist" id="tabs"></div><p id="how"></p><pre class="code" id="snippet"></pre><button class="alt" id="copy">Copy</button></div>
+</section>
+<section id="tools"><h2>Tools</h2><p class="sub">Read live from the server.</p><div class="tools" id="toollist"></div></section>
+<footer>AeroDesk is a fictional airline built as a portfolio project. Nothing here is a real ticket. Demo bookings are deleted after 7 days.</footer>
+</main>
+<script type="module">
+const $ = (s) => document.querySelector(s), stage = $("#stage"), log = $("#log");
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const time = (t) => t.slice(11), day = (t) => new Date(t + ":00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+let id = 0;
+
+async function rpc(method, params) {
+  const body = { jsonrpc: "2.0", id: ++id, method, params }, start = performance.now();
+  const res = await fetch("/mcp", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify(body) });
+  const text = await res.text();
+  // The server may answer with plain JSON or a one-message event stream.
+  const data = text.startsWith("{") ? text : text.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5)).join("");
+  const msg = JSON.parse(data), ms = Math.round(performance.now() - start);
+  const bad = msg.error || msg.result?.isError;
+  const shown = msg.error ?? msg.result?.structuredContent ?? (msg.result?.content ? JSON.parse(msg.result.content[0].text) : msg.result);
+  let out = JSON.stringify(shown, null, 1); if (out.length > 3500) out = out.slice(0, 3500) + "\n… shortened";
+  log.insertAdjacentHTML("afterbegin", `<details><summary><span class="${bad ? "no" : "ok"}">${esc(params?.name ?? method)}</span> <span class="ms">${ms} ms${bad ? ", error" : ""}</span></summary><pre>${esc(JSON.stringify(body, null, 1))}</pre><pre>${esc(out)}</pre></details>`);
+  if (msg.error) throw new Error(msg.error.message);
+  return msg.result;
+}
+async function tool(name, args) {
+  const r = await rpc("tools/call", { name, arguments: args });
+  if (r.isError) {
+    let e; try { e = JSON.parse(r.content[0].text); } catch { e = { message: r.content[0].text }; }
+    throw new Error([e.message, e.hint].filter(Boolean).join(" "));
+  }
+  return r.structuredContent;
+}
+/** Runs an action with its button disabled, and shows any failure next to it. */
+async function run(button, fn) {
+  button.disabled = true; stage.querySelector(".error")?.remove();
+  try { await fn(); } catch (e) { stage.insertAdjacentHTML("beforeend", `<p class="error">${esc(e.message)}</p>`); }
+  button.disabled = false;
+}
+
+let trip = {}, booking;
+const key = () => ({ pnr: booking.pnr, last_name: trip.last_name });
+
+const form = $("#search");
+form.onsubmit = (ev) => { ev.preventDefault(); run(form.querySelector("button"), async () => {
+  const q = Object.fromEntries(new FormData(form)); trip = { cabin: q.cabin };
+  const r = await tool("search_flights", { ...q, limit: 5 });
+  stage.innerHTML = `<h3>${r.count ? "Choose a flight" : "No flights found"}</h3>` + (r.count ? "" : `<p class="meta">${esc(r.note)}</p>`) + r.results.map((x, i) => {
+    const a = x.flights[0].from, b = x.flights.at(-1).to;
+    return `<div class="flight"><div><div class="times">${time(a.local_time)} – ${time(b.local_time)}${day(a.local_time) !== day(b.local_time) ? ` <span class="meta">${day(b.local_time)}</span>` : ""}</div><div class="meta">${x.flights.map((f) => f.flight_number).join(" + ")}, ${x.total_duration}, ${x.layover ? "stop " + esc(x.layover) : "non-stop"}, ${x.seats_left} seats left</div></div><div class="price">${inr(x.total_price_inr.saver)}</div><button data-i="${i}">Choose</button></div>`; }).join("");
+  stage.querySelectorAll("button").forEach((b) => b.onclick = () => details(r.results[b.dataset.i]));
+}); };
+
+function details(x) {
+  trip.x = x;
+  const intl = x.flights.some((f) => f.international);
+  stage.innerHTML = `<h3>Who is flying?</h3><form id="pax"><div class="fields">
+    <label>Title<select name="title"><option>Ms<option>Mr<option>Mrs<option>Mx<option>Dr</select></label>
+    <label>First name<input name="first_name" value="Asha" required maxlength="60"></label><label>Last name<input name="last_name" value="Demo" required maxlength="60"></label>
+    <label>Date of birth<input type="date" name="date_of_birth" value="1995-06-15" required></label>
+    <label>Fare<select name="fare"><option value="saver">Saver, ${inr(x.total_price_inr.saver)}</option><option value="flex">Flex, ${inr(x.total_price_inr.flex)}</option></select></label></div>
+    ${intl ? '<p class="meta">This flight is international, so a made-up passport is filled in for you.</p>' : ""}
+    <div class="actions"><button>Hold this booking</button></div></form>`;
+  $("#pax").onsubmit = (ev) => { ev.preventDefault(); run(ev.submitter, async () => {
+    const f = Object.fromEntries(new FormData(ev.target)); trip.last_name = f.last_name; trip.fare = f.fare;
+    booking = await tool("create_booking", { flight_ids: x.flight_ids, cabin: trip.cabin, fare: f.fare, expected_total_inr: x.total_price_inr[f.fare],
+      passengers: [{ title: f.title, first_name: f.first_name, last_name: f.last_name, date_of_birth: f.date_of_birth, gender: "X", nationality: "IN",
+        ...(intl && { passport: { number: "DEMO1234", expiry_date: `${new Date().getFullYear() + 6}-01-01`, issuing_country: "IN" } }) }],
+      contact: { email: "traveller@example.com", phone: "+91 00000 00000" } });
+    await seats();
+  }); };
+}
+
+async function seats() {
+  const m = await tool("get_seat_map", { flight_id: trip.x.flight_ids[0], cabin: trip.cabin, fare: trip.fare }), c = m.cabins[0];
+  let picked;
+  stage.innerHTML = `<h3>Booking ${esc(booking.pnr)} is held. Pick a seat on ${esc(trip.x.flights[0].flight_number)}</h3><div class="map">${c.rows.map((r) => `<div class="row"><span>${r.row}</span>${[...c.layout].map((l) => {
+    if (l === " ") return "<span></span>";
+    const s = r.row + l, p = r.free[s];
+    return p === undefined ? `<button class="seat" disabled aria-label="${s} taken">${l}</button>` : `<button class="seat${p ? " paid" : ""}" data-s="${s}" data-p="${p}" aria-pressed="false" aria-label="Seat ${s}, ${p ? inr(p) : "free"}">${l}</button>`;
+  }).join("")}</div>`).join("")}</div><p class="meta" id="pick">White seats are free of charge, yellow seats cost extra, grey seats are taken.</p>
+  <div class="actions"><button id="take" disabled>Confirm seat</button><button class="alt" id="skip">Skip</button></div>`;
+  stage.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => {
+    stage.querySelector("[aria-pressed=true]")?.setAttribute("aria-pressed", "false"); b.setAttribute("aria-pressed", "true");
+    picked = b.dataset.s; $("#pick").textContent = `Seat ${picked}: ${+b.dataset.p ? inr(b.dataset.p) : "no charge"}`; $("#take").disabled = false;
+  });
+  $("#take").onclick = (e) => run(e.target, async () => { booking = await tool("select_seats", { ...key(), seats: [{ passenger: 1, segment: 1, seat: picked }] }); summary(); });
+  $("#skip").onclick = summary;
+}
+
+function summary() {
+  const b = booking, p = b.passengers[0], due = b.price.balance_due_inr;
+  const title = { HELD: "Review and pay", CONFIRMED: "Booking confirmed", CANCELLED: "Booking cancelled" }[b.status] ?? b.status;
+  const rows = [["Booking reference", b.pnr], ["Passenger", p.name], ["Flights", b.segments.map((s) => `${s.flight_number} ${s.from.airport} to ${s.to.airport}, ${day(s.from.local_time)} ${time(s.from.local_time)}`).join("; ")],
+    ["Seat", Object.values(p.seats).join(", ") || "Not chosen"], ["Baggage", `${b.baggage_allowance.checked_kg} kg checked, ${b.baggage_allowance.cabin_kg} kg cabin`], ["Total", inr(b.price.total_inr)], ["Paid", inr(b.price.paid_inr)], ...(p.ticket ? [["E-ticket", p.ticket]] : [])];
+  stage.innerHTML = `<h3>${title}</h3><dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl><div class="actions">${
+    b.status === "HELD" ? `<button id="pay">Pay ${inr(due)} with a test card</button>` : b.status === "CONFIRMED" ? '<button id="checkin">Check in</button><button class="alt" id="cancel">Get a cancellation quote</button>' : ""}</div>`;
+  $("#pay") && ($("#pay").onclick = (e) => run(e.target, async () => { booking = await tool("pay_booking", key()); summary(); }));
+  $("#checkin") && ($("#checkin").onclick = (e) => run(e.target, async () => pass(await tool("check_in", key()))));
+  $("#cancel") && ($("#cancel").onclick = (e) => run(e.target, async () => {
+    const { quote: q } = await tool("cancel_booking", { ...key(), confirm: false });
+    stage.innerHTML = `<h3>Cancel this booking?</h3><p>You paid ${inr(q.paid_inr)} and would get ${inr(q.refund_inr)} back. ${esc(q.reason)}</p><div class="actions"><button id="yes">Cancel booking</button><button class="alt" id="no">Keep it</button></div>`;
+    $("#yes").onclick = (e) => run(e.target, async () => { booking = await tool("cancel_booking", { ...key(), confirm: true }); summary(); });
+    $("#no").onclick = summary;
+  }));
+}
+
+function pass(r) {
+  stage.innerHTML = `<h3>Boarding pass</h3>` + r.boarding_passes.map((p) => `<div class="pass"><div><div class="route">${r.flight.from.airport} to ${r.flight.to.airport}</div><p class="meta">${esc(r.flight.flight_number)}, ${day(r.flight.from.local_time)} ${time(r.flight.from.local_time)}</p>
+    <dl class="facts"><dt>Passenger</dt><dd>${esc(p.passenger)}</dd><dt>Boarding</dt><dd>${time(p.boarding_time_local)}</dd><dt>Gate</dt><dd>${p.gate}</dd><dt>Sequence</dt><dd>${p.sequence}</dd></dl></div>
+    <div class="stub">Seat<b>${esc(p.seat)}</b><p class="meta" style="color:inherit">${esc(r.pnr)}</p></div></div>`).join("") + `<p class="meta">Simulated. Not valid for travel.</p>`;
+}
+
+const url = location.origin + "/mcp";
+const clients = {
+  "Claude": ["In Claude, open Settings, then Connectors, choose to add a custom connector, and paste this address.", url],
+  "Claude Code": ["Run this in a terminal.", `claude mcp add --transport http aerodesk ${url}`],
+  "VS Code": ["Save this as .vscode/mcp.json in your project.", JSON.stringify({ servers: { aerodesk: { type: "http", url } } }, null, 2)],
+  "Any other client": ["Transport: Streamable HTTP. Authentication: none.", url],
+};
+function show(name) { $("#how").textContent = clients[name][0]; $("#snippet").textContent = clients[name][1]; document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.textContent === name)); }
+for (const n of Object.keys(clients)) { const b = document.createElement("button"); b.textContent = n; b.role = "tab"; b.onclick = () => show(n); $("#tabs").append(b); }
+show("Claude");
+$("#copy").onclick = async (e) => { await navigator.clipboard.writeText($("#snippet").textContent); e.target.textContent = "Copied"; setTimeout(() => (e.target.textContent = "Copy"), 1500); };
+
+const tomorrow = new Date(Date.now() + 864e5), iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+form.date.value = iso(tomorrow); form.date.min = iso(new Date());
+const groups = { "Find a flight": ["search_airports", "search_flights", "get_flight_details", "get_seat_map", "get_flight_status", "list_services"], "Book": ["create_booking", "select_seats", "add_services", "pay_booking"], "Manage": ["get_booking", "update_passenger", "change_flight", "cancel_booking"], "Travel": ["check_in", "get_boarding_pass"] };
+try {
+  const [{ airports }, { tools }] = await Promise.all([tool("search_airports", {}), rpc("tools/list")]);
+  const opts = airports.map((a) => `<option value="${a.code}">${esc(a.city)} (${a.code})</option>`).join("");
+  form.origin.innerHTML = form.destination.innerHTML = opts; form.origin.value = "BLR"; form.destination.value = "DEL";
+  const by = new Map(tools.map((t) => [t.name, t]));
+  $("#toollist").innerHTML = Object.entries(groups).map(([g, names]) => `<div><h3>${g}</h3><ul>${names.map((n) => `<li><code>${n}</code>${esc(by.get(n)?.description.split(". ")[0])}</li>`).join("")}</ul></div>`).join("");
+} catch (e) { stage.innerHTML = `<p class="error">The server did not answer. ${esc(e.message)}</p>`; }
+</script>
+</body>
+</html>

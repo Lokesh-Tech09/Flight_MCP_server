@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+*.db
+*.db-*
+.env*
+.dev.vars*
+.claude/
+promo/

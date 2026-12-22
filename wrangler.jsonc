@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flight-booking-mcp",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "BOOKINGS", "class_name": "BookingDesk" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BookingDesk"] }],
+  "observability": { "enabled": true }
+}
