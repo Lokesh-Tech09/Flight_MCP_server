@@ -33,7 +33,14 @@ export class BookingDesk extends DurableObject<Env> {
 }
 
 export default {
-  fetch(req, env) {
-    return env.BOOKINGS.get(env.BOOKINGS.idFromName("main"), { locationHint: "apac" }).fetch(req);
+  async fetch(req, env) {
+    try {
+      return await env.BOOKINGS.get(env.BOOKINGS.idFromName("main"), { locationHint: "apac" }).fetch(req);
+    } catch (e) {
+      // Cloudflare restarts the object during a deploy. Not retried here: a write may already have happened.
+      console.error("booking desk unavailable", e);
+      return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "The booking desk is restarting. Look up your booking before repeating a change, then try again." } },
+        { status: 503, headers: { "Retry-After": "2", "Access-Control-Allow-Origin": "*" } });
+    }
   },
 } satisfies ExportedHandler<Env>;

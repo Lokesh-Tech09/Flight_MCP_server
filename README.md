@@ -4,6 +4,8 @@ An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant run a
 
 The airline ("AeroDesk") is fictional. It flies between 32 Indian cities. Airports are real; flights, prices and payments are simulated, so anyone can try it safely and for free.
 
+**[Try the live demo](https://flight-booking-mcp.flight-booking-mcp.workers.dev)** · MCP endpoint: `https://flight-booking-mcp.flight-booking-mcp.workers.dev/mcp`
+
 ![Choosing a seat in the live demo, with the MCP requests shown beside it](docs/demo.jpg)
 
 ## What it does
@@ -37,10 +39,10 @@ Open http://localhost:8787 for the demo. The MCP endpoint is http://localhost:87
 
 ### Connect an assistant
 
-Claude Code, over HTTP:
+Claude Code, using the live server:
 
 ```bash
-claude mcp add --transport http aerodesk http://localhost:8787/mcp
+claude mcp add --transport http aerodesk https://flight-booking-mcp.flight-booking-mcp.workers.dev/mcp
 ```
 
 Claude Desktop and other apps that start the server themselves (stdio):
